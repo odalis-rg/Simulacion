@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true"><code>extensions [csv]
+
+globals [datos indice-dato tiempo-actual total-poblacion cantidad-s cantidad-i cantidad-r]
+turtles-own [estado]
+
+to setup
+  clear-all
+  set-default-shape turtles "person"
+  set datos []
+  set indice-dato 1
+  set tiempo-actual 0
+  carefully [
+    set datos but-first csv:from-file "resultados/resultados_java.csv"
+  ] [
+    user-message "No se pudo leer resultados/resultados_java.csv. Verifica que el CSV esté en la carpeta resultados dentro de APE4."
+    stop
+  ]
+  if empty? datos [ user-message "El CSV no contiene filas de datos." stop ]
+  let primera fila-a-lista (first datos)
+  set tiempo-actual item 0 primera
+  set cantidad-s item 1 primera
+  set cantidad-i item 2 primera
+  set cantidad-r item 3 primera
+  set total-poblacion cantidad-s + cantidad-i + cantidad-r
+  create-turtles total-poblacion [
+    setxy random-xcor random-ycor
+    set size 1.2
+    set estado "S"
+    set color green
+  ]
+  ask n-of cantidad-i turtles [ set estado "I" set color red ]
+  ask n-of cantidad-r turtles with [estado = "S"] [ set estado "R" set color blue ]
+  reset-ticks
+  actualizar-graficas 0
+end
+
+to go
+  if indice-dato &gt;= length datos [ stop ]
+  let fila fila-a-lista (item indice-dato datos)
+  let nuevo-tiempo item 0 fila
+  let nuevo-s item 1 fila
+  let nuevo-i item 2 fila
+  let nuevo-r item 3 fila
+  ;; Movimiento aleatorio para que los agentes se vean animados.
+  ask turtles [ rt random 360 fd 0.7 ]
+  ;; Actualiza los agentes para reflejar los conteos exactos del CSV.
+  if count turtles with [estado = "S"] &gt; nuevo-s [
+    ask n-of (count turtles with [estado = "S"] - nuevo-s) turtles with [estado = "S"] [ set estado "I" set color red ]
+  ]
+  if count turtles with [estado = "S"] &lt; nuevo-s [
+    ask n-of (nuevo-s - count turtles with [estado = "S"]) turtles with [estado != "S"] [ set estado "S" set color green ]
+  ]
+  if count turtles with [estado = "I"] &gt; nuevo-i [
+    ask n-of (count turtles with [estado = "I"] - nuevo-i) turtles with [estado = "I"] [ set estado "R" set color blue ]
+  ]
+  if count turtles with [estado = "I"] &lt; nuevo-i [
+    ask n-of (nuevo-i - count turtles with [estado = "I"]) turtles with [estado = "S"] [ set estado "I" set color red ]
+  ]
+  if count turtles with [estado = "R"] &gt; nuevo-r [
+    ask n-of (count turtles with [estado = "R"] - nuevo-r) turtles with [estado = "R"] [ set estado "S" set color green ]
+  ]
+  if count turtles with [estado = "R"] &lt; nuevo-r [
+    ask n-of (nuevo-r - count turtles with [estado = "R"]) turtles with [estado = "I"] [ set estado "R" set color blue ]
+  ]
+  set cantidad-s nuevo-s
+  set cantidad-i nuevo-i
+  set cantidad-r nuevo-r
+  set tiempo-actual nuevo-tiempo
+  actualizar-graficas indice-dato
+  set indice-dato indice-dato + 1
+  tick
+end
+
+to actualizar-graficas [idx]
+  set-current-plot "Susceptibles"
+  set-current-plot-pen "S"
+  plotxy tiempo-actual cantidad-s
+  set-current-plot-pen "Tendencia"
+  plotxy tiempo-actual (media-movil 1 idx)
+  set-current-plot "Infectados"
+  set-current-plot-pen "I"
+  plotxy tiempo-actual cantidad-i
+  set-current-plot-pen "Tendencia"
+  plotxy tiempo-actual (media-movil 2 idx)
+  set-current-plot "Recuperados"
+  set-current-plot-pen "R"
+  plotxy tiempo-actual cantidad-r
+  set-current-plot-pen "Tendencia"
+  plotxy tiempo-actual (media-movil 3 idx)
+  set-current-plot "SIR (comparación)"
+  set-current-plot-pen "Susceptibles"
+  plotxy tiempo-actual cantidad-s
+  set-current-plot-pen "Infectados"
+  plotxy tiempo-actual cantidad-i
+  set-current-plot-pen "Recuperados"
+  plotxy tiempo-actual cantidad-r
+end
+
+;; Media móvil centrada de 7 pasos (3 antes y 3 después) de una columna del CSV.
+;; columna: 1 = susceptibles, 2 = infectados, 3 = recuperados
+to-report media-movil [columna idx]
+  let desde max (list 0 (idx - 3))
+  let hasta min (list (length datos - 1) (idx + 3))
+  let valores n-values (hasta - desde + 1) [ k -> item columna (fila-a-lista (item (desde + k) datos)) ]
+  report mean valores
+end
+
+to-report fila-a-lista [fila]
+  report map [valor -&gt; read-from-string (word valor)] fila
+end
+</code><widgets><view x="10" y="10" width="400" height="400" minPxcor="-16" maxPxcor="16" minPycor="-16" maxPycor="16" patchSize="12.0" wrappingAllowedX="true" wrappingAllowedY="true" fontSize="12" updateMode="0" showTickCounter="true" tickCounterLabel="ticks" frameRate="30.0" /><button x="20" y="420" width="90" height="30" forever="false" kind="Observer" disableUntilTicks="false">setup</button><button x="120" y="420" width="90" height="30" forever="true" kind="Observer" disableUntilTicks="false">go</button><plot x="430" y="10" width="270" height="180" xMin="0.0" xMax="100.0" yMin="0.0" yMax="100.0" autoPlotX="true" autoPlotY="true" legend="true" display="Susceptibles" xAxis="tiempo" yAxis="personas"><setup /><update /><pen display="S" interval="1.0" mode="0" color="-10899396" legend="true"><setup /><update /></pen><pen display="Tendencia" interval="1.0" mode="0" color="-955883" legend="true"><setup /><update /></pen></plot><plot x="710" y="10" width="270" height="180" xMin="0.0" xMax="100.0" yMin="0.0" yMax="100.0" autoPlotX="true" autoPlotY="true" legend="true" display="Infectados" xAxis="tiempo" yAxis="personas"><setup /><update /><pen display="I" interval="1.0" mode="0" color="-2674135" legend="true"><setup /><update /></pen><pen display="Tendencia" interval="1.0" mode="0" color="-955883" legend="true"><setup /><update /></pen></plot><plot x="430" y="200" width="270" height="180" xMin="0.0" xMax="100.0" yMin="0.0" yMax="100.0" autoPlotX="true" autoPlotY="true" legend="true" display="Recuperados" xAxis="tiempo" yAxis="personas"><setup /><update /><pen display="R" interval="1.0" mode="0" color="-13345367" legend="true"><setup /><update /></pen><pen display="Tendencia" interval="1.0" mode="0" color="-955883" legend="true"><setup /><update /></pen></plot><plot x="710" y="200" width="300" height="180" xMin="0.0" xMax="100.0" yMin="0.0" yMax="100.0" autoPlotX="true" autoPlotY="true" legend="true" display="SIR (comparación)" xAxis="tiempo" yAxis="personas"><setup /><update /><pen display="Susceptibles" interval="1.0" mode="0" color="-10899396" legend="true"><setup /><update /></pen><pen display="Infectados" interval="1.0" mode="0" color="-2674135" legend="true"><setup /><update /></pen><pen display="Recuperados" interval="1.0" mode="0" color="-13345367" legend="true"><setup /><update /></pen></plot><monitor x="20" y="460" width="130" height="40" precision="0" fontSize="11" display="Susceptibles">count turtles with [estado = "S"]</monitor><monitor x="160" y="460" width="130" height="40" precision="0" fontSize="11" display="Infectados">count turtles with [estado = "I"]</monitor><monitor x="300" y="460" width="130" height="40" precision="0" fontSize="11" display="Recuperados">count turtles with [estado = "R"]</monitor></widgets><info>Modelo SIR conectado a los resultados de Java. Verde = susceptibles, rojo = infectados, azul = recuperados. Pulsa setup y luego go. El CSV debe estar en APE4/resultados/resultados_java.csv. La animación representa conteos agregados; no reconstruye historiales individuales.</info><turtleShapes><shape name="default" rotatable="false" editableColorIndex="0"><circle color="-1920102913" filled="true" marked="true" x="0" y="0" diameter="300" /></shape><shape name="person" rotatable="false" editableColorIndex="0"><circle color="-1920102913" filled="true" marked="true" x="60" y="0" diameter="180" /><rectangle color="-1920102913" filled="true" marked="true" startX="90" startY="120" endX="210" endY="285" /><line color="-1920102913" marked="true" startX="150" startY="150" endX="75" endY="225" /><line color="-1920102913" marked="true" startX="150" startY="150" endX="225" endY="225" /></shape></turtleShapes><linkShapes /><previewCommands>setup</previewCommands></model>
