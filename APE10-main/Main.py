@@ -7,10 +7,6 @@ from Views.graphics_view import GraphicsView
 import numpy as np
 from scipy import stats
 
-# Usa los mismos valores que en tu simulación para que sea reproducible
-N = 10000
-SEMILLA = 42   # <-- cámbiala por la semilla que ya usas en tu proyecto
-
 
 def aceptacion_rechazo(pdf, a, b, fmax, n, rng):
     """Aceptación-rechazo con propuesta uniforme U(a, b)."""
@@ -25,7 +21,7 @@ def aceptacion_rechazo(pdf, a, b, fmax, n, rng):
 
 
 def tasas_aceptacion() -> None:
-    rng = np.random.default_rng(SEMILLA)
+    rng = np.random.default_rng(Escenario.seed)
     casos = {
         "Triangular": (stats.triang(c=(5 - 2) / (10 - 2), loc=2, scale=8), 2, 10),
         "Beta":       (stats.beta(2, 5), 0, 1),
@@ -36,7 +32,7 @@ def tasas_aceptacion() -> None:
     for nombre, (d, a, b) in casos.items():
         xs = np.linspace(a + 1e-9, b - 1e-9, 200001)
         fmax = d.pdf(xs).max()
-        muestras, tasa = aceptacion_rechazo(d.pdf, a, b, fmax, N, rng)
+        muestras, tasa = aceptacion_rechazo(d.pdf, a, b, fmax, Escenario.n, rng)
         efic_teo = 1 / (fmax * (b - a))
         print(f"{nombre}: eficiencia teórica {efic_teo * 100:.2f} % | "
               f"experimental {tasa * 100:.2f} %")
