@@ -1,0 +1,5 @@
+package com.simulacion.validacion;
+import java.util.Arrays;
+public class Main {
+ public static void main(String[] args)throws Exception{long seed=12345,a=1664525,c=1013904223,m=1L<<32;int n=10000;String output="results";boolean bench=false;for(int i=0;i<args.length;i++){switch(args[i]){case "--seed"->seed=Long.parseLong(args[++i]);case "--a"->a=Long.parseLong(args[++i]);case "--c"->c=Long.parseLong(args[++i]);case "--m"->m=Long.parseLong(args[++i]);case "--n"->n=Integer.parseInt(args[++i]);case "--output"->output=args[++i];case "--benchmark"->bench=true;default->throw new IllegalArgumentException(args[i]);}}if(n<1)throw new IllegalArgumentException("n debe ser positivo");double[] x=new LCGGenerator(seed,a,c,m).generate(n);var ch=new ChiSquareTest().run(x);var ks=new KolmogorovSmirnovTest().run(x);System.out.println("Frecuencias: "+Arrays.toString(ch.observed())+" esperada: "+ch.expected()+" chi²: "+ch.statistic()+" p: "+ch.p()+" rechazar H0: "+ch.reject());System.out.println("KS D: "+ks.d()+" p: "+ks.p()+" rechazar H0: "+ks.reject());if(bench)BenchmarkRunner.run(seed,a,c,m,output);}
+}
